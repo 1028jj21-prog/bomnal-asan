@@ -3,6 +3,7 @@
 // 직접 실행: SERVICE_KEY=... node scripts/update.mjs
 import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { loadConfig, groupOf, short, baseDong, ROOT } from './config.mjs';
+import { spawnSync } from 'node:child_process';
 
 const cfg = loadConfig();
 if (!cfg.ready) { console.log('config.json 이 아직 비어 있어서 실거래가는 건너뛰어요. (설정 도우미로 만든 config.json 을 올려 주세요)'); process.exit(0); }
@@ -51,14 +52,43 @@ async function fetchMonth(lawd, ym) {
   }
   throw last;
 }
+// HTTPS 인증서 검증을 유지하며 IPv4로 자료를 요청합니다.
+// 인증키는 명령행 인수가 아니라 curl 표준입력으로 전달합니다.
+function requestXml(url) {
+  const result = spawnSync('curl', [
+    '--ipv4', '--silent', '--show-error', '--proto', '=https',
+    '--connect-timeout', '12', '--max-time', '45',
+    '--write-out', '\n__RTMS_HTTP__%{http_code}', '--config', '-'
+  ], {
+    input: 'url = ' + JSON.stringify(url) + '\n',
+    encoding: 'utf8', timeout: 50000, maxBuffer: 32 * 1024 * 1024
+  });
+  if (result.error) throw new Error('자료 요청 실행 오류: ' + (result.error.code || 'UNKNOWN'));
+  if (result.status !== 0) {
+    const reason = { 5: '프록시 주소 확인 실패', 6: '국토부 서버 주소 확인 실패',
+      7: '국토부 서버 연결 실패', 28: '국토부 서버 응답 시간 초과',
+      35: 'HTTPS 연결 협상 실패', 60: 'HTTPS 인증서 확인 실패' };
+    throw new Error('curl ' + result.status + ': ' + (reason[result.status] || '자료 연결 실패'));
+  }
+  const marker = result.stdout.lastIndexOf('\n__RTMS_HTTP__');
+  if (marker < 0) throw new Error('국토부 서버 응답 상태를 확인하지 못했습니다.');
+  const status = Number(result.stdout.slice(marker + '\n__RTMS_HTTP__'.length));
+  return { status, xml: result.stdout.slice(0, marker) };
+}
+
 async function fetchMonth1(lawd, ym) {
   const items = [];
   for (let page = 1; page < 50; page++) {
     const url = `${API}?serviceKey=${encodeURIComponent(KEY)}&LAWD_CD=${lawd}&DEAL_YMD=${ym}&numOfRows=1000&pageNo=${page}`;
     let xml = '';
-    for (let t = 0; t < 4; t++) {
-      try { const r = await fetch(url); xml = await r.text(); if (r.ok && xml.includes('<resultCode>')) break; } catch (e) { xml = String(e); }
-      await sleep(1500 * (t + 1));
+    for (let t = 0; t < 3; t++) {
+      try {
+        const response = requestXml(url);
+        xml = response.xml;
+        if (xml.includes('<resultCode>') || xml.includes('<returnReasonCode>')) break;
+        xml = '국토부 서버 HTTP ' + response.status + ' (실거래 XML 응답 없음)';
+      } catch (e) { xml = e.message; }
+      if (t < 2) await sleep(1500 * (t + 1));
     }
     const code = tag(xml, 'resultCode') || (xml.match(/<returnReasonCode>(\d+)/) || [])[1];
     if (code !== '000' && code !== '00') throw new Error(`${lawd} ${ym}: ${ERR[code] || tag(xml, 'resultMsg') || tag(xml, 'returnAuthMsg') || xml.slice(0, 200)}`);
