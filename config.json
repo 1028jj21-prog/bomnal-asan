@@ -1,21 +1,43 @@
 {
   "office": {
-    "name": "",
-    "ceo": "",
-    "position": "대표 공인중개사",
-    "phone": "",
-    "mobile": "",
-    "regNo": "",
-    "bizNo": "",
-    "address": "",
-    "kakao": "",
-    "slogan": "",
+    "name": "봄날공인중개사사무소",
+    "ceo": "김주옥",
+    "position": "대표공인중개사",
+    "phone": "0415336993",
+    "mobile": "01062411048",
+    "regNo": "44200202600079",
+    "bizNo": "6340404224",
+    "address": "충남 아산시 배방읍 공수리 254-7번지 106호",
+    "kakao": "https://pf.kakao.com/_SwveX/chat",
+    "slogan": "KIMJUOK",
     "callMobile": true,
     "logo": "",
-    "photo": ""
+    "photo": "02_부동산파트너.png"
   },
-  "area": "",
-  "color": "#1f5fd1",
-  "regions": [],
-  "groups": []
+  "area": "용화·모종·배방읍·탕정면",
+  "color": "#3b3f9e",
+  "regions": [
+    {
+      "code": "44200",
+      "name": "충남 아산시"
+    }
+  ],
+  "groups": [
+    {
+      "name": "용화·모종·배방읍·탕정면",
+      "code": "44200",
+      "dongs": [
+        "용화동",
+        "모종동",
+        "배방읍",
+        "탕정면"
+      ]
+    }
+  ],
+  "news": {
+    "extra": [
+      "아산 용화·모종·배방·탕정"
+    ]
+  },
+  "shop": true
 }
