@@ -97,7 +97,7 @@ export const short = name => (name || '').split(/\s+/).pop();
 
 // 거래 한 건이 어느 지역 버튼에 들어가는지 (없으면 -1 = 빼요)
 export function groupOf(cfg, lawd, dong) {
-  let i = cfg.groups.findIndex(g => g.dongs.includes(dong) && (!g.code || g.code === lawd));
+  let i = cfg.groups.findIndex(g => g.dongs.some(d => dong === d || (/[읍면]$/.test(d) && dong.startsWith(d + ' '))) && (!g.code || g.code === lawd));
   if (i < 0) i = cfg.groups.findIndex(g => !g.dongs.length && g.code === lawd);
   return i;
 }
